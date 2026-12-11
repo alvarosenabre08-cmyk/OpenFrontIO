@@ -36,6 +36,8 @@ COPY scripts ./scripts
 ARG GIT_COMMIT=unknown
 ENV GIT_COMMIT="$GIT_COMMIT"
 RUN npm run build-prod
+# AulaChat: servidor precompilado (menos memoria)
+RUN node scripts/bundle-server.mjs
 
 # Production dependencies stage - separate from build
 FROM base AS prod-deps
@@ -91,6 +93,7 @@ RUN rm -rf ./resources/maps
 COPY tsconfig.json tsconfig.base.json ./
 COPY client-api.json ./
 COPY src ./src
+COPY --from=build /usr/src/app/src/server/Server.bundle.mjs ./src/server/Server.bundle.mjs
 # node_modules/@openfront/* are symlinks into packages/; without this copy
 # they dangle and the server dies at boot.
 COPY packages ./packages
