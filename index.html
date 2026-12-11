@@ -1,6 +1,56 @@
 <!doctype html>
 <html lang="en" class="h-full preload" translate="no">
   <head>
+    <!-- AulaChat: nombre automático (?aulaname=) y partida privada automática (?aulahost=1).
+         Se ejecuta antes que el juego. El resto de OpenFront no cambia. -->
+    <script>
+      (function () {
+        try {
+          var q = new URLSearchParams(location.search);
+          var name = q.get("aulaname");
+          var host = q.has("aulahost");
+          if (name !== null) {
+            name = name.normalize("NFKC").replace(/[^\p{L}\p{N} _.\-]/gu, "").replace(/\s+/g, " ").trim().slice(0, 20);
+            if (name.length >= 3) {
+              localStorage.setItem("username", name);
+              localStorage.setItem("usernameIsGenerated", "false");
+            }
+          }
+          if (name === null && !host) return;
+          // quitar nuestros parámetros de la dirección antes de que el juego la lea
+          q.delete("aulaname");
+          q.delete("aulahost");
+          var rest = q.toString();
+          history.replaceState(null, "", location.pathname + (rest ? "?" + rest : "") + location.hash);
+          if (!host) return;
+          // Crear la partida privada solo y avisar a AulaChat (la pestaña que nos abrió)
+          var opened = false;
+          var readyAt = 0;
+          var sent = false;
+          var t0 = Date.now();
+          var iv = setInterval(function () {
+            if (Date.now() - t0 > 120000) return clearInterval(iv);
+            if (!opened) {
+              var sel = document.querySelector("game-mode-selector");
+              if (sel && typeof sel.openHostLobby === "function" && customElements.get("game-mode-selector")) {
+                // esperar a que el juego termine de arrancar (si no, la sala se crea pero el anfitrión no entra)
+                if (!readyAt) readyAt = Date.now();
+                if (Date.now() - readyAt < 3000) return;
+                sel.openHostLobby();
+                opened = true;
+              }
+              return;
+            }
+            var m = location.pathname.match(/\/game\/([A-Za-z0-9]+)/);
+            if (m && !sent) {
+              sent = true;
+              clearInterval(iv);
+              try { if (window.opener) window.opener.postMessage({ type: "aulafront-lobby", gameId: m[1] }, "*"); } catch (e) {}
+            }
+          }, 400);
+        } catch (e) {}
+      })();
+    </script>
     <meta charset="UTF-8" />
     <meta
       name="viewport"
