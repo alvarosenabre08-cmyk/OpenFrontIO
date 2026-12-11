@@ -335,6 +335,28 @@ app.get("/api/health", (_req, res) => {
   }
 });
 
+// AulaChat: dice si una partida sigue viva, para quitar su tarjeta del chat cuando termina.
+// Pregunta al worker que lleva esa partida (cada worker solo conoce las suyas).
+app.get("/api/aula/game/:id", async (req, res) => {
+  res.set("Access-Control-Allow-Origin", "*");
+  setNoStoreHeaders(res);
+  const id = String(req.params.id ?? "");
+  if (!/^[A-Za-z0-9]{6,16}$/.test(id)) {
+    res.status(400).json({ error: "Invalid game ID" });
+    return;
+  }
+  try {
+    const r = await fetch(
+      `http://127.0.0.1:${ServerEnv.workerPort(id)}/api/game/${id}/exists`,
+      { signal: AbortSignal.timeout(4000) },
+    );
+    const body = (await r.json()) as { exists?: boolean };
+    res.json({ exists: body.exists === true });
+  } catch {
+    res.status(503).json({ error: "unavailable" });
+  }
+});
+
 // SPA fallback route
 app.get("/{*splat}", async function (_req, res) {
   try {
