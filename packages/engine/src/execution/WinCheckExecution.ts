@@ -137,6 +137,24 @@ export class WinCheckExecution implements Execution {
   // lobby timer / hard limit.
   private hasWon(tilesOwned: number): boolean {
     if (this.mg === null) throw new Error("Not initialized");
+    if (this.timeIsUp()) {
+      return true;
+    }
+    const timeElapsed = this.mg.elapsedGameSeconds();
+    const numTilesWithoutFallout =
+      this.mg.numLandTiles() - this.mg.numTilesWithFallout();
+    // Cross-multiplied: the threshold is in whole tenths of a percent, so
+    // this is exact integer math.
+    return (
+      tilesOwned * 1000 >
+      numTilesWithoutFallout *
+        this.mg.config().percentageTilesOwnedToWinTenths(timeElapsed)
+    );
+  }
+
+  // The lobby timer or the hard limit has run out.
+  private timeIsUp(): boolean {
+    if (this.mg === null) throw new Error("Not initialized");
     const timeElapsed = this.mg.elapsedGameSeconds();
     // null (host lobby, timer off) means no timer, same as undefined.
     const maxTimerValue = this.mg.config().gameConfig().maxTimerValue;
@@ -147,18 +165,7 @@ export class WinCheckExecution implements Execution {
     ) {
       return true;
     }
-    if (timeElapsed >= WinCheckExecution.HARD_TIME_LIMIT_SECONDS) {
-      return true;
-    }
-    const numTilesWithoutFallout =
-      this.mg.numLandTiles() - this.mg.numTilesWithFallout();
-    // Cross-multiplied: the threshold is in whole tenths of a percent, so
-    // this is exact integer math.
-    return (
-      tilesOwned * 1000 >
-      numTilesWithoutFallout *
-        this.mg.config().percentageTilesOwnedToWinTenths(timeElapsed)
-    );
+    return timeElapsed >= WinCheckExecution.HARD_TIME_LIMIT_SECONDS;
   }
 
   checkWinnerTeam(): void {
@@ -186,6 +193,30 @@ export class WinCheckExecution implements Execution {
       }
     }
 
+    // AulaChat: en los modos por equipos no se gana por % del mapa, sino
+    // exterminando a los demás equipos. Las tribus (bots) no cuentan como
+    // equipo rival, y un humano desconectado tampoco mantiene vivo a su equipo.
+    const teamsAlive = new Set<Team>();
+    for (const player of this.mg.players()) {
+      const team = player.team();
+      if (team === null || team === ColoredTeams.Bot) continue;
+      if (player.type() === PlayerType.Human && player.isDisconnected()) {
+        continue;
+      }
+      teamsAlive.add(team);
+    }
+    if (teamsAlive.size === 1) {
+      const [winner] = teamsAlive;
+      this.mg.setWinner(winner, this.mg.stats().stats());
+      console.log(`${winner} has won the game`);
+      this.active = false;
+      return;
+    }
+    // Solo si se acaba el tiempo gana el equipo con más territorio.
+    if (!this.timeIsUp()) {
+      return;
+    }
+
     const teamToTiles = new Map<Team, number>();
     for (const player of this.mg.players()) {
       const team = player.team();
@@ -202,9 +233,8 @@ export class WinCheckExecution implements Execution {
     if (sorted.length === 0) {
       return;
     }
-    const max = sorted[0];
-    if (this.hasWon(max[1])) {
-      if (max[0] === ColoredTeams.Bot) return;
+    const max = sorted.find(([team]) => team !== ColoredTeams.Bot);
+    if (max !== undefined) {
       this.mg.setWinner(max[0], this.mg.stats().stats());
       console.log(`${max[0]} has won the game`);
       this.active = false;
