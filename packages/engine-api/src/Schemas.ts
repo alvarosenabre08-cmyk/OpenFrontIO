@@ -378,6 +378,9 @@ export const GameConfigSchema = z.compile(
     // Made by a matchmaking queue. Set on casual (unrated) 1v1/2v2 matches,
     // which have no rankedType but play by the ranked rules (MatchRules.ts).
     matchmade: z.boolean().optional(),
+    // AulaChat: modos propios (capital / rey de la colina). Al final, para no
+    // mover el orden de los campos en el formato binario.
+    aulaMode: z.enum(["capital", "koth"]).nullable().optional(),
   }),
 );
 

@@ -27,6 +27,7 @@ import {
 } from "@openfront/shared/EventBus";
 import {
   ClientHashMessage,
+  AulaMark,
   ClientIntentMessage,
   ClientJoinMessage,
   ClientMessage,
@@ -172,6 +173,16 @@ export class SendDonateTroopsIntentEvent implements GameEvent {
   constructor(
     public readonly recipient: PlayerView,
     public readonly troops: number | null,
+  ) {}
+}
+
+// AulaChat: chat de texto general/equipo y marcadores del mapa (ver AulaHud).
+export class SendAulaEvent implements GameEvent {
+  constructor(
+    public readonly scope: "all" | "team",
+    public readonly text?: string,
+    public readonly tile?: number,
+    public readonly mark?: AulaMark,
   ) {}
 }
 
@@ -357,6 +368,16 @@ export class Transport {
       this.onSendDonateTroopIntent(e),
     );
     this.subscribe(SendQuickChatEvent, (e) => this.onSendQuickChatIntent(e));
+    this.subscribe(SendAulaEvent, (e) =>
+      this.sendMsg({
+        type: "aula",
+        scope: e.scope,
+        ...(e.text ? { text: e.text.slice(0, 200) } : {}),
+        ...(e.tile !== undefined && e.mark !== undefined
+          ? { tile: e.tile, mark: e.mark }
+          : {}),
+      }),
+    );
     this.subscribe(SendEmbargoIntentEvent, (e) => this.onSendEmbargoIntent(e));
     this.subscribe(SendEmbargoAllIntentEvent, (e) =>
       this.onSendEmbargoAllIntent(e),

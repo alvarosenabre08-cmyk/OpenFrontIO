@@ -46,6 +46,7 @@ import { isDesktopShell } from "./DesktopShell";
 import { GameHealth } from "./GameHealth";
 import { GameMetrics } from "./GameMetrics";
 import { GraphicsMonitor } from "./GraphicsMonitor";
+import { AulaMessageEvent } from "./hud/aula/AulaEvents";
 import { createRenderer, GameRenderer } from "./hud/GameRenderer";
 import {
   HUD_BUTTON_MAIN,
@@ -1413,6 +1414,9 @@ export class ClientGameRunner {
           this.worker.sendTurn(turn);
           this.turnsSeen++;
         }
+      }
+      if (message.type === "aula") {
+        this.eventBus.emit(new AulaMessageEvent(message));
       }
       if (message.type === "desync") {
         if (this.lobby.gameStartInfo === undefined) {

@@ -21,6 +21,7 @@ import "../UserSettingModal";
 import type { UserSettingModal } from "../UserSettingModal";
 import { UserSettings } from "../UserSettings";
 import { GameView } from "../view";
+import { AulaHud } from "./aula/AulaHud";
 import { BottomHudTop } from "./BottomHudTop";
 import { FrameProfiler } from "./FrameProfiler";
 import { ActionableEvents } from "./layers/ActionableEvents";
@@ -388,6 +389,8 @@ export function createRenderer(
     onboardingOverlay,
     alertFrame,
     performanceOverlay,
+    // AulaChat: marcadores, chat general/equipo y compartir con el equipo
+    new AulaHud(game, eventBus, transformHandler, inputEl),
   ];
 
   const singletonLayers = new Set<Controller>([

@@ -42,7 +42,8 @@ export type ClientMessage =
   | ClientLogMessage
   | ClientHashMessage
   | ClientSpectateMessage
-  | ClientReportMessage;
+  | ClientReportMessage
+  | ClientAulaMessage;
 
 export type ServerMessage =
   | ServerTurnMessage
@@ -54,7 +55,12 @@ export type ServerMessage =
   | ServerLobbyInfoMessage
   | ServerNewLobbyMessage
   | ServerPongMessage
-  | ServerRedirectMessage;
+  | ServerRedirectMessage
+  | ServerAulaMessage;
+
+export type ServerAulaMessage = z.infer<typeof ServerAulaMessageSchema>;
+export type ClientAulaMessage = z.infer<typeof ClientAulaMessageSchema>;
+export type AulaMark = z.infer<typeof AulaMarkSchema>;
 
 export type ServerTurnMessage = z.infer<typeof ServerTurnMessageSchema>;
 
@@ -659,6 +665,20 @@ export const ServerRedirectMessageSchema = z.object({
   gameID: ID,
 });
 
+// AulaChat: chat de texto (general o de equipo) y marcadores en el mapa.
+// No pasan por la simulación: el servidor solo los reenvía a todos los de la
+// partida y cada cliente decide si los enseña (los de equipo, solo a su equipo).
+export const AulaScopeSchema = z.enum(["all", "team"]);
+export const AulaMarkSchema = z.enum(["attack", "defend", "help", "look"]);
+export const ServerAulaMessageSchema = z.object({
+  type: z.literal("aula"),
+  from: ID,
+  scope: AulaScopeSchema,
+  text: z.string().max(200).optional(),
+  tile: zb.uint().optional(),
+  mark: AulaMarkSchema.optional(),
+});
+
 export const ServerMessageSchema = zb.compile(
   zb.discriminatedUnion("type", [
     ServerTurnMessageSchema,
@@ -672,6 +692,7 @@ export const ServerMessageSchema = zb.compile(
     ServerPongMessageSchema,
     // Appended, never inserted: variant order is the wire tag (zbin/README.md).
     ServerRedirectMessageSchema,
+    ServerAulaMessageSchema,
   ]),
 );
 
@@ -831,6 +852,14 @@ export const ClientSpectateMessageSchema = z.object({
   spectator: z.boolean(),
 });
 
+export const ClientAulaMessageSchema = z.object({
+  type: z.literal("aula"),
+  scope: AulaScopeSchema,
+  text: z.string().max(200).optional(),
+  tile: zb.uint().optional(),
+  mark: AulaMarkSchema.optional(),
+});
+
 export const ClientMessageSchema = zb.compile(
   zb.discriminatedUnion("type", [
     ClientSendWinnerSchema,
@@ -843,6 +872,7 @@ export const ClientMessageSchema = zb.compile(
     ClientHashSchema,
     ClientSpectateMessageSchema,
     ClientReportMessageSchema,
+    ClientAulaMessageSchema,
   ]),
 );
 

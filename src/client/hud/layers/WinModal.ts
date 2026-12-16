@@ -68,10 +68,10 @@ import {
 import { isDesktopShell } from "../../DesktopShell";
 import { COSMETICS_CHANGED } from "../../Experiments";
 import { gamePortal } from "../../GamePortal";
+import { lobbyPublicGameType } from "../../LobbyPublicGameType";
 import "../../components/ProfileShare";
 import "../../components/PurchaseButton";
 import "../../components/SteamWishlist";
-import { lobbyPublicGameType } from "../../LobbyPublicGameType";
 import { lobbyLevelBadge } from "../../LobbyRosterLevels";
 import type { MatchmakingMode } from "../../Matchmaking";
 import {
@@ -106,6 +106,7 @@ import { SendWinnerEvent } from "../../Transport";
 import { UserSettings } from "../../UserSettings";
 import { shareGame } from "../../utilities/ShareGame";
 import { GameView } from "../../view";
+import { AulaStatsTracker, renderAulaStats } from "../aula/AulaStats";
 import { endScreenStats, type EndScreenStats } from "../EndScreenStats";
 import { HUD_BUTTON_MAIN, HUD_BUTTON_QUIET } from "../HudModal";
 import type { EndCardClan, EndCardMode } from "./EndCardSection";
@@ -340,6 +341,10 @@ export class WinModal extends LitElement implements Controller {
 
   private rand = Math.random();
 
+  // AulaChat: estadísticas propias (territorio, tropas, guerras…)
+  private aulaTracker = new AulaStatsTracker();
+  private aulaStatsEl: HTMLElement | null = null;
+
   // Override to prevent shadow DOM creation
   createRenderRoot() {
     return this;
@@ -387,6 +392,7 @@ export class WinModal extends LitElement implements Controller {
               .canEdit=${this.canEditCard}
               @edit-card=${this.onEditCard}
             ></end-card-section>
+            ${this.aulaStatsEl ?? nothing}
             <game-xp-panel
               .view=${this.xpView}
               .onScreen=${this.isVisible}
@@ -1262,6 +1268,9 @@ export class WinModal extends LitElement implements Controller {
     if (this.game.config().gameConfig().tutorial === true) return;
     this.requeueMode = requeueModeForGame(this.game.config().gameConfig());
     this.stats = stats ? this.statsNow() : null;
+    this.aulaStatsEl = stats
+      ? renderAulaStats(this.aulaTracker.results())
+      : null;
     this.isVisible = true;
     this.beginOfferPageView();
     this.requestUpdate();
@@ -1690,6 +1699,11 @@ export class WinModal extends LitElement implements Controller {
   }
 
   tick() {
+    try {
+      this.aulaTracker.update(this.game);
+    } catch {
+      // las estadísticas de AulaChat nunca deben romper la pantalla final
+    }
     const myPlayer = this.game.myPlayer();
     if (
       !this.hasShownDeathModal &&

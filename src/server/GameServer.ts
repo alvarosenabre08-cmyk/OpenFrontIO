@@ -32,6 +32,7 @@ import {
 import {
   ClientMessage,
   ClientReportMessage,
+  ClientAulaMessage,
   ClientSendLiveStatsMessage,
   ClientSendWinnerMessage,
   GameInfo,
@@ -41,6 +42,7 @@ import {
   PlayerRecord,
   PlayerReport,
   PublicGameType,
+  ServerAulaMessage,
   ServerDesyncSchema,
   ServerErrorMessage,
   ServerLobbyInfoMessage,
@@ -1100,12 +1102,44 @@ export class GameServer {
         this.handleReport(client, clientMsg);
         break;
       }
+      case "aula": {
+        this.handleAula(client, clientMsg);
+        break;
+      }
       default: {
         this.log.warn(`Unknown message type: ${(clientMsg as any).type}`, {
           clientID: client.clientID,
         });
         break;
       }
+    }
+  }
+
+  // AulaChat: reenvía el chat de texto y los marcadores del mapa a todos los
+  // de la partida. Cada cliente filtra lo de equipo. Como mucho 1 cada 250 ms
+  // por jugador, para que nadie pueda inundar la partida.
+  private aulaLastAt = new Map<string, number>();
+  private handleAula(client: Client, msg: ClientAulaMessage) {
+    if (this.stage !== "started") return;
+    const now = Date.now();
+    if (now - (this.aulaLastAt.get(client.clientID) ?? 0) < 250) return;
+    this.aulaLastAt.set(client.clientID, now);
+    const text = msg.text?.trim().slice(0, 200);
+    if (!text && (msg.tile === undefined || msg.mark === undefined)) return;
+    const out = encodeServerMessage(
+      {
+        type: "aula",
+        from: client.clientID,
+        scope: msg.scope,
+        ...(text ? { text } : {}),
+        ...(msg.tile !== undefined && msg.mark !== undefined
+          ? { tile: msg.tile, mark: msg.mark }
+          : {}),
+      } satisfies ServerAulaMessage,
+      this.zbinCtx,
+    );
+    for (const c of this.clients.active()) {
+      c.ws.send(out);
     }
   }
 

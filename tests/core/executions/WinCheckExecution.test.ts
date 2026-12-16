@@ -896,14 +896,17 @@ describe("WinCheckExecution - 2v2 Ranked Team Elimination", () => {
     expect(winCheck.isActive()).toBe(true);
   });
 
-  test("should not eliminate teams in unranked team games", async () => {
-    const { teamA, setWinnerSpy, winCheck } = await setup2v2();
+  // AulaChat: en las partidas por equipos normales también se gana exterminando
+  test("unranked team games are also won by eliminating the other team", async () => {
+    const { teamA, teamB, setWinnerSpy, winCheck } = await setup2v2();
 
     teamA.forEach((p) => p.markDisconnected(true));
     winCheck.checkWinnerTeam();
 
-    expect(setWinnerSpy).not.toHaveBeenCalled();
-    expect(winCheck.isActive()).toBe(true);
+    expect(setWinnerSpy).toHaveBeenCalledWith(
+      teamB[0].team(),
+      expect.anything(),
+    );
   });
 });
 

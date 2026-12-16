@@ -175,6 +175,11 @@ export class LocalServer {
   }
 
   onMessage(clientMsg: ClientMessage) {
+    // AulaChat: en solitario el chat y los marcadores vuelven a ti mismo
+    if (clientMsg.type === "aula" && this.clientID) {
+      this.clientMessage({ ...clientMsg, from: this.clientID });
+      return;
+    }
     if (clientMsg.type === "rejoin") {
       if (!this.clientID) {
         throw new Error("missing clientID");

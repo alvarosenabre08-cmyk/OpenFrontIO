@@ -129,6 +129,12 @@ export function notableLobbySettings(
       label: translateText("private_lobby.game_length"),
       value: renderDuration(c.maxTimerValue * 60),
     });
+  if (c.aulaMode) {
+    items.push({
+      label: "Modo AulaChat",
+      value: c.aulaMode === "capital" ? "👑 Capital" : "⛰️ Rey de la colina",
+    });
+  }
   if (c.winThresholdTenths && c.winThresholdTenths !== 800)
     items.push({
       label: translateText("game_settings.win_threshold"),

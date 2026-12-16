@@ -41,6 +41,7 @@ import { PseudoRandom } from "@openfront/engine-lib/PseudoRandom";
 import { simpleHash } from "@openfront/engine-lib/Util";
 import { EngineConfig } from "./configuration/EngineConfig";
 import { applyEditorCommand } from "./editor/EditorCommands";
+import { AulaModeExecution } from "./execution/AulaModeExecution";
 import { structureExecution } from "./execution/ConstructionExecution";
 import { DoomsdayClockExecution } from "./execution/DoomsdayClockExecution";
 import { Executor } from "./execution/ExecutionManager";
@@ -289,6 +290,9 @@ export class GameRunner {
   /** What every running game has, however it started. */
   private addRunningGameExecutions(): void {
     this.game.addExecution(new WinCheckExecution());
+    if (this.game.config().gameConfig().aulaMode) {
+      this.game.addExecution(new AulaModeExecution());
+    }
     if (this.game.config().doomsdayClockConfig().enabled) {
       this.game.addExecution(new DoomsdayClockExecution());
     }

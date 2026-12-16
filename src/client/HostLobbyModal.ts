@@ -134,6 +134,8 @@ export class HostLobbyModal extends BaseModal {
   @state() private maxTimer: boolean = false;
   @state() private maxTimerValue: number | undefined = undefined;
   @state() private winThreshold: boolean = false;
+  // AulaChat: modo de juego propio (capital / rey de la colina)
+  @state() private aulaMode: "" | "capital" | "koth" = "";
   @state() private winThresholdValue: number | undefined = undefined;
   @state() private playerLimit: boolean = false;
   @state() private playerLimitValue: number | undefined = undefined;
@@ -701,6 +703,35 @@ export class HostLobbyModal extends BaseModal {
           );
 
     const inputCards = [
+      html`<div
+        class="flex flex-col gap-1 rounded-lg border border-white/10 bg-white/5 p-3 text-sm text-white"
+      >
+        <span class="font-semibold">🎮 Modo AulaChat</span>
+        <select
+          class="rounded border border-white/20 bg-black/40 p-1 text-white"
+          .value=${this.aulaMode}
+          @change=${(e: Event) => {
+            this.aulaMode = (e.target as HTMLSelectElement).value as
+              | ""
+              | "capital"
+              | "koth";
+            void this.putGameConfig();
+          }}
+        >
+          <option value="">Normal</option>
+          <option value="capital">👑 Capital</option>
+          <option value="koth">⛰️ Rey de la colina</option>
+        </select>
+        <span class="text-xs text-white/60"
+          >${
+            this.aulaMode === "capital"
+              ? "Si conquistan tu capital (donde apareces), pierdes todo tu territorio."
+              : this.aulaMode === "koth"
+                ? "Controla la colina del centro: el primero en sumar 5 minutos gana."
+                : "Reglas normales de OpenFront."
+          }</span
+        >
+      </div>`,
       html`<toggle-input-card
         .labelKey=${"game_settings.max_timer"}
         .checked=${this.maxTimer}
@@ -1358,6 +1389,7 @@ export class HostLobbyModal extends BaseModal {
     this.maxTimerValue = undefined;
     this.winThreshold = false;
     this.winThresholdValue = undefined;
+    this.aulaMode = "";
     this.winThresholdLoadedFor = null;
     this.playerLimit = false;
     this.playerLimitValue = undefined;
@@ -2479,6 +2511,7 @@ export class HostLobbyModal extends BaseModal {
               this.defaultNationCount,
             ),
             maxTimerValue: this.maxTimer === true ? this.maxTimerValue : null,
+            aulaMode: this.aulaMode === "" ? null : this.aulaMode,
             winThresholdTenths:
               this.winThreshold === true && this.winThresholdValue !== undefined
                 ? Math.round(this.winThresholdValue * 10)
